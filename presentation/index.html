@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b5221e">
+  <title>CineMerge - Soutenance ETL</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#slide-1" aria-label="Retour au début">
+      <span class="brand-mark">CM</span>
+      <span>CineMerge</span>
+    </a>
+    <div class="topbar-meta">
+      <span>ETL / Intégration de données</span>
+      <span class="slide-count"><b id="currentSlide">01</b> / <span id="totalSlides">11</span></span>
+      <button class="icon-button" id="fullscreenButton" type="button" title="Plein écran (F)">⛶</button>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+    <section class="slide hero active" id="slide-1" data-title="Introduction">
+      <div class="hero-copy">
+        <p class="eyebrow">Projet 2025-2026 · Soutenance finale</p>
+        <h1>Trois sources.<br><em>Un seul film.</em></h1>
+        <p class="lead">Intégration de données cinématographiques avec IMDb, TMDb, Wikidata et Apache NiFi.</p>
+        <div class="hero-stats">
+          <div><strong>10 000</strong><span>films finaux</span></div>
+          <div><strong>4 195</strong><span>films enrichis</span></div>
+          <div><strong>3</strong><span>sources hétérogènes</span></div>
+        </div>
+      </div>
+      <div class="poster-stack" aria-hidden="true">
+        <article class="poster poster-a"><span>IMDb</span><b>STRUCTURED</b><small>TSV · CSV</small></article>
+        <article class="poster poster-b"><span>TMDb</span><b>API</b><small>REST · JSON</small></article>
+        <article class="poster poster-c"><span>Wikidata</span><b>SEMANTIC</b><small>SPARQL · RDF</small></article>
+      </div>
+      <aside class="speaker-notes">
+        Présenter le problème en une phrase : les informations d'un même film sont dispersées, incomplètes et structurées différemment. Notre objectif est de les aligner, identifier et fusionner.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-2" data-title="Problématique">
+      <div class="section-heading">
+        <p class="eyebrow">01 · Problématique</p>
+        <h2>Une même œuvre,<br><em>trois vérités partielles.</em></h2>
+      </div>
+      <div class="problem-grid">
+        <article class="source-card imdb">
+          <span class="source-index">A</span>
+          <h3>IMDb</h3>
+          <p>Identité, année, durée, équipes et notes.</p>
+          <strong>10 000</strong>
+          <small>entités sélectionnées</small>
+        </article>
+        <article class="source-card tmdb">
+          <span class="source-index">B</span>
+          <h3>TMDb API</h3>
+          <p>Dates, pays, popularité, budget et recettes.</p>
+          <strong>943</strong>
+          <small>films retrouvés</small>
+        </article>
+        <article class="source-card wiki">
+          <span class="source-index">C</span>
+          <h3>Wikidata</h3>
+          <p>URI sémantiques, genres et relations.</p>
+          <strong>4 028</strong>
+          <small>films retrouvés</small>
+        </article>
+      </div>
+      <p class="callout">Défi : harmoniser les schémas, détecter les mêmes films et résoudre les conflits.</p>
+      <aside class="speaker-notes">
+        Insister sur l'hétérogénéité : formats TSV, JSON API et SPARQL ; taxonomies de genres différentes ; valeurs manquantes ; titres multilingues.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-3" data-title="Architecture">
+      <div class="section-heading compact">
+        <p class="eyebrow">02 · Architecture</p>
+        <h2>Le pipeline en <em>trois actes.</em></h2>
+      </div>
+      <div class="pipeline">
+        <article>
+          <span class="phase-number">I</span>
+          <div>
+            <p>Collecte & traduction</p>
+            <h3>Aligner</h3>
+            <small>Sources → XML commun</small>
+          </div>
+        </article>
+        <i aria-hidden="true">→</i>
+        <article>
+          <span class="phase-number">II</span>
+          <div>
+            <p>Résolution d’identité</p>
+            <h3>Identifier</h3>
+            <small>Paires → clusters</small>
+          </div>
+        </article>
+        <i aria-hidden="true">→</i>
+        <article>
+          <span class="phase-number">III</span>
+          <div>
+            <p>Fusion des données</p>
+            <h3>Enrichir</h3>
+            <small>Clusters → films uniques</small>
+          </div>
+        </article>
+      </div>
+      <div class="tool-ribbon">
+        <span>Python 3.11</span><span>Apache NiFi 2.6</span><span>Docker</span><span>SPARQL</span><span>REST API</span>
+      </div>
+      <aside class="speaker-notes">
+        NiFi orchestre les trois phases. Python porte les transformations complexes et reste appelé depuis ExecuteStreamCommand, donc visible et rejouable dans NiFi.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-4" data-title="Phase I">
+      <div class="split-layout">
+        <div class="section-heading">
+          <p class="eyebrow">03 · Phase I</p>
+          <h2>Collecter,<br>filtrer, <em>traduire.</em></h2>
+          <ul class="check-list">
+            <li><b>IMDb :</b> films non adultes, 1980-2025</li>
+            <li><b>TMDb :</b> recherche par identifiant IMDb</li>
+            <li><b>Wikidata :</b> propriété SPARQL P345</li>
+            <li><b>Cible :</b> un XML par source</li>
+          </ul>
+        </div>
+        <div class="nifi-board">
+          <p class="board-label">PROCESS GROUP · PHASE I</p>
+          <div class="processor-row">
+            <span>GetFile</span><i>→</i><span>UpdateAttribute</span><i>→</i><span>ExecuteStreamCommand</span><i>→</i><span>PutFile</span>
+          </div>
+          <div class="branch-list">
+            <div><b>IMDb CSV</b><span>10 000 → XML</span></div>
+            <div><b>TMDb JSON</b><span>943 → XML</span></div>
+            <div><b>Wikidata JSON</b><span>4 028 → XML</span></div>
+          </div>
+          <p class="status"><span></span> Flow exécuté · 12 processeurs valides</p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        Montrer éventuellement la vraie capture NiFi ici. Le diagramme reprend exactement les processeurs présents dans le process group Docker.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-5" data-title="Schéma intégré">
+      <div class="section-heading compact">
+        <p class="eyebrow">04 · Schéma intégré</p>
+        <h2>Un langage commun pour <em>trois sources.</em></h2>
+      </div>
+      <div class="schema-card">
+        <div class="schema-title"><span>movie</span><small>22 attributs cibles</small></div>
+        <div class="schema-columns">
+          <div><h3>Identité</h3><code>imdb_id</code><code>tmdb_id</code><code>wikidata_id</code><code>title</code><code>original_title</code></div>
+          <div><h3>Descriptif</h3><code>year</code><code>release_date</code><code>runtime_minutes</code><code>overview</code></div>
+          <div><h3>Listes</h3><code>genres[]</code><code>directors[]</code><code>actors[]</code><code>countries[]</code></div>
+          <div><h3>Mesures</h3><code>ratings</code><code>votes</code><code>budget</code><code>revenue</code></div>
+        </div>
+      </div>
+      <div class="requirements">
+        <span><b>7</b> attributs communs aux 3 sources</span>
+        <span><b>5</b> attributs de type liste</span>
+        <span><b>4 195</b> entités présentes dans ≥ 2 sources</span>
+      </div>
+      <aside class="speaker-notes">
+        Relier explicitement le schéma aux exigences du sujet : plus de 8 attributs, plus de 5 attributs communs et au moins un attribut liste.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-6" data-title="Phase II">
+      <div class="section-heading compact">
+        <p class="eyebrow">05 · Phase II</p>
+        <h2>Quand deux lignes décrivent <em>le même film.</em></h2>
+      </div>
+      <div class="matcher-layout">
+        <div class="formula-card">
+          <h3>Score riche</h3>
+          <div class="formula"><b>0,55</b> titre + <b>0,15</b> année + <b>0,10</b> durée + <b>0,10</b> réalisateurs + <b>0,10</b> acteurs</div>
+          <p>Similarité textuelle + écarts numériques + Jaccard sur les listes.</p>
+        </div>
+        <div class="pair-stats">
+          <div><strong>11 494</strong><span>paires évaluées</span></div>
+          <div><strong>600</strong><span>paires à annoter</span></div>
+          <div><strong>10 000</strong><span>clusters produits</span></div>
+        </div>
+      </div>
+      <div class="mini-flow">
+        <span>GenerateFlowFile</span><i>→</i><span>resolve_identity.py</span><i>→</i><span>labeling sample</span><i>→</i><span>PutFile</span>
+      </div>
+      <aside class="speaker-notes">
+        Expliquer le silver standard : l'identifiant IMDb définit les positives. Être transparent : le F1 parfait de la clé IMDb est attendu, ce n'est pas une validation humaine indépendante.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-7" data-title="Résultats matching">
+      <div class="section-heading compact">
+        <p class="eyebrow">06 · Expérimentation</p>
+        <h2>Comparer plutôt que <em>supposer.</em></h2>
+      </div>
+      <div class="chart" role="img" aria-label="Scores F1 des méthodes de résolution d'identité">
+        <div class="chart-row"><span>Exact IMDb</span><div><i style="--value:100%"></i></div><b>1,000</b></div>
+        <div class="chart-row"><span>Titre + année</span><div><i style="--value:66.84%"></i></div><b>0,668</b></div>
+        <div class="chart-row"><span>Score riche</span><div><i style="--value:64.30%"></i></div><b>0,643</b></div>
+        <div class="chart-row"><span>Titre + année + durée</span><div><i style="--value:60.81%"></i></div><b>0,608</b></div>
+      </div>
+      <div class="decision">
+        <span>Décision</span>
+        <p><b>Clustering par IMDb ID</b> pour la fusion ; matchers probabilistes conservés comme alternatives et contrôles qualité.</p>
+      </div>
+      <aside class="speaker-notes">
+        Les méthodes sans identifiant ont une précision de 1 sur notre échantillon, mais un rappel faible à cause des titres traduits et des valeurs manquantes.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-8" data-title="Phase III">
+      <div class="section-heading compact">
+        <p class="eyebrow">07 · Phase III</p>
+        <h2>Résoudre les conflits, <em>attribut par attribut.</em></h2>
+      </div>
+      <div class="strategy-grid">
+        <article><span>01</span><h3>Priorité</h3><p>Titres IMDb, résumé TMDb.</p></article>
+        <article><span>02</span><h3>Vote</h3><p>Année et date de sortie.</p></article>
+        <article><span>03</span><h3>Médiane</h3><p>Durée numérique du film.</p></article>
+        <article><span>04</span><h3>Union</h3><p>Acteurs, genres, pays, réalisateurs.</p></article>
+      </div>
+      <div class="cluster-strip">
+        <span>5 805 · une source</span>
+        <span>3 419 · deux sources</span>
+        <span>776 · trois sources</span>
+      </div>
+      <aside class="speaker-notes">
+        Justifier qu'une fonction unique serait mauvaise : une moyenne n'a pas de sens pour un titre, et une priorité détruirait la richesse des listes.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-9" data-title="Film fusionné">
+      <div class="film-result">
+        <div class="film-number">05</div>
+        <div class="film-copy">
+          <p class="eyebrow">Exemple réel · 3 sources</p>
+          <h2>The Empire<br><em>Strikes Back</em></h2>
+          <p class="film-meta">1980 · 124 min · Irvin Kershner</p>
+          <div class="tag-row"><span>Action</span><span>Adventure</span><span>Fantasy</span><span>Space opera</span></div>
+          <blockquote>Un enregistrement unique, enrichi et traçable à partir d’IMDb, TMDb et Wikidata.</blockquote>
+        </div>
+        <div class="film-facts">
+          <div><small>IMDb</small><b>8,7</b><span>1,5 M votes</span></div>
+          <div><small>Budget</small><b>18 M$</b><span>TMDb</span></div>
+          <div><small>Recettes</small><b>538 M$</b><span>TMDb</span></div>
+          <div><small>Identifiants</small><b>3</b><span>IMDb · TMDb · QID</span></div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        Cet exemple démontre le gain concret : IMDb apporte note et casting, TMDb budget/recettes/résumé, Wikidata les relations sémantiques et genres complémentaires.
+      </aside>
+    </section>
+
+    <section class="slide" id="slide-10" data-title="Impact">
+      <div class="section-heading compact">
+        <p class="eyebrow">08 · Impact mesuré</p>
+        <h2>Plus dense, sans perdre <em>la provenance.</em></h2>
+      </div>
+      <div class="impact-grid">
+        <article class="big-impact"><strong>4 195</strong><p>films enrichis par au moins une source externe</p></article>
+        <article><strong>+41,44</strong><p>points de densité pour les dates de sortie</p></article>
+        <article><strong>+41,55</strong><p>points pour les pays de production</p></article>
+        <article><strong>94,98%</strong><p>de couverture pour les acteurs</p></article>
+        <article><strong>99,60%</strong><p>de couverture pour les réalisateurs</p></article>
+      </div>
+      <p class="limit-line"><b>Limite principale :</b> budget et recettes restent rares dans TMDb sur notre échantillon historique.</p>
+      <aside class="speaker-notes">
+        Ne pas confondre nombre d'entités et densité : la fusion conserve les 10 000 films IMDb et enrichit 4 195 d'entre eux.
+      </aside>
+    </section>
+
+    <section class="slide finale" id="slide-11" data-title="Conclusion">
+      <div class="final-copy">
+        <p class="eyebrow">Conclusion</p>
+        <h2>Un pipeline complet,<br><em>reproductible et évalué.</em></h2>
+        <div class="final-list">
+          <span>3 sources alignées</span>
+          <span>3 process groups NiFi</span>
+          <span>10 000 films fusionnés</span>
+          <span>CSV · JSON · XML</span>
+        </div>
+        <br>
+        <h3>Questions ?</h3>
+      </div>
+      <div class="final-mark">CM</div>
+      <aside class="speaker-notes">
+        Finir sur les trois qualités du projet : hétérogénéité réelle, expérimentation mesurée, reproductibilité Docker + NiFi.
+      </aside>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Navigation">
+    <button id="previousButton" type="button" aria-label="Diapositive précédente">←</button>
+    <div class="progress"><i id="progressBar"></i></div>
+    <button id="nextButton" type="button" aria-label="Diapositive suivante">→</button>
+  </nav>
+
+  <div class="keyboard-help">← → naviguer · F plein écran · N notes</div>
+  <script src="presentation.js"></script>
+</body>
+</html>
