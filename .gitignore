@@ -1,0 +1,30 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated data and downloaded datasets
+data/raw/
+data/sources/
+data/xml/
+data/nifi_xml/
+data/identity/
+data/fusion/
+data/nifi_runs/
+*.part
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local reports and temporary files
+*.log
+*.tmp
